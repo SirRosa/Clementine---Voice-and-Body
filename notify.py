@@ -47,7 +47,7 @@ def notify(kind, agent=None, engine=None, message=None, action=None, agent_id=No
             return "clementine"
         if agent_id is not None:
             # Never silently discard an identifier when the extension is inactive.
-            words = " ".join(ids.DIGITS.get(c,ids.LETTERS.get(c)) for group in ids.parse_id(agent_id) for c in group)
+            words = " ".join(("u" if c=="Ó" else ids.DIGITS.get(c,ids.LETTERS.get(c))) for group in ids.parse_id(agent_id) for c in group)
             speak(words + ". " + (ids.MESSAGES[selected] if selected in ids.MESSAGES else v2.MESSAGES[selected]))
             return "system-tts"
         if selected in v2.MESSAGES and v2.play_notification(selected):
