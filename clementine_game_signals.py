@@ -2,6 +2,7 @@
 import argparse
 import json
 import random
+import shutil
 import subprocess
 import clementine_voice as cv
 import clementine_greetings_v2 as v2
@@ -40,6 +41,9 @@ def activate():
     cv.verify(cv.REFERENCE,cv.REFERENCE_SHA)
     cv.verify(cv.AUDITION,cv.AUDITION_SHA)
     d=manifest()
+    audit=json.loads((BANK/"audit.json").read_text(encoding="utf-8"))
+    if {r["action"] for r in audit if r["exact_words"] and r["sha256"]==d["messages"][r["action"]]["sha256"]}!=set(MESSAGES):
+        raise ValueError("All six current recordings must pass contextual ASR before activation")
     tmp=BANK/"active.tmp"
     tmp.write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding="utf-8")
     tmp.replace(BANK/"active.json")
@@ -63,7 +67,7 @@ def play_notification(action,identifier=None):
     print("GAME_SIGNAL_PLAYED",action,flush=True)
     return True
 
-def render(device):
+def render(device, retry=False, seed=719):
     import numpy as np
     import torch
     torch.set_num_threads(4)
@@ -73,18 +77,27 @@ def render(device):
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     model=ChatterboxMultilingualTTS.from_local(cv.MODEL,device=device,t3_model="v3")
     model.prepare_conditionals(str(cv.REFERENCE),exaggeration=.35)
+    rejected=set()
+    if retry:
+        rejected={row["action"] for row in json.loads((BANK/"audit.json").read_text(encoding="utf-8")) if not row["exact_words"]}
     for action,phrase in MESSAGES.items():
+        if retry and action not in rejected:continue
         p=path(action)
-        if p.exists():
+        if retry and p.exists():
+            info=cv.verify(p)
+            backup=BANK/"rejected"/(action+"-"+info["sha256"][:12]+".wav")
+            backup.parent.mkdir(parents=True,exist_ok=True)
+            if not backup.exists():shutil.copyfile(p,backup)
+        if p.exists() and not retry:
             cv.verify(p)
             continue
         if device=="cuda":
             task=subprocess.run(["tasklist","/FI","IMAGENAME eq UnrealEditor.exe","/FO","CSV","/NH"],capture_output=True,check=True)
             if b"unrealeditor.exe" in task.stdout.lower() or torch.cuda.mem_get_info()[0]<512*2**20:raise RuntimeError("CUDA render guard")
-        random.seed(719)
-        np.random.seed(719)
-        torch.manual_seed(719)
-        if device=="cuda":torch.cuda.manual_seed_all(719)
+        random.seed(seed)
+        np.random.seed(seed)
+        torch.manual_seed(seed)
+        if device=="cuda":torch.cuda.manual_seed_all(seed)
         audio=model.generate(phrase,language_id="pl",cfg_weight=.35,exaggeration=.35)
         agent_voice.save_audio(audio.detach().cpu().numpy(),model.sr,p)
         print("SIGNAL_RENDERED",action,json.dumps(cv.verify(p)),flush=True)
@@ -125,8 +138,10 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("command",choices=("render","audit","activate","status","listen","deactivate"))
     p.add_argument("--device",choices=("cpu","cuda"),default="cpu")
+    p.add_argument("--retry",action="store_true")
+    p.add_argument("--seed",type=int,default=719)
     a=p.parse_args()
-    if a.command=="render":render(a.device)
+    if a.command=="render":render(a.device,a.retry,a.seed)
     elif a.command=="audit":audit()
     elif a.command=="activate":activate()
     elif a.command=="status":print(json.dumps(active(),ensure_ascii=True))
