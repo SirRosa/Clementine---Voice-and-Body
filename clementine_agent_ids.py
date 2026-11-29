@@ -11,6 +11,7 @@ import agent_voice
 import voice_lab
 import clementine_voice as cv
 import clementine_greetings_v2 as v2
+import clementine_pronunciation as pronunciation
 
 BANK=cv.BANK/"agent-id-v1"
 MESSAGES={
@@ -99,7 +100,7 @@ def parse_id(identifier):
 def checked(data,group,key):
     p=file_for(group,key)
     cv.verify(p,data[group][key]["sha256"])
-    return p
+    return pronunciation.override(group,key) or p
 
 def identifier_segments(data,identifier):
     segments=[]
@@ -125,6 +126,9 @@ def combine(segments):
 
 def play_notification(action,identifier=None,greeting=None):
     if action not in MESSAGES and action not in v2.MESSAGES: raise ValueError("Unknown action")
+    # Owner rejected the first alphabet after listening. Do not speak those
+    # identifiers in production, even when their WAV hashes are valid.
+    if identifier and (BANK/"alphabet-rejected.json").is_file(): return False
     data=active()
     base=v2.active()
     if base is None: return False
@@ -197,7 +201,9 @@ def main():
         if d and d!=verified_manifest(): raise ValueError("Checksum mismatch")
         m=messages_active()
         if m and m!=message_manifest(): raise ValueError("Message checksum mismatch")
-        print(json.dumps({"full":{g:len(d[g]) for g in GROUPS} if d else None,"messages_only":len(m["messages"]) if m else None}))
+        fix=pronunciation.active()
+        if fix and fix!=pronunciation.manifest(): raise ValueError("Pronunciation checksum mismatch")
+        print(json.dumps({"identifier_quarantined":(BANK/"alphabet-rejected.json").is_file(),"pronunciation_corrected":bool(fix),"full":{g:len(d[g]) for g in GROUPS} if d else None,"messages_only":len(m["messages"]) if m else None}))
     elif a.command=="deactivate":
         (BANK/"active.json").unlink(missing_ok=True)
         (BANK/"messages-active.json").unlink(missing_ok=True)
