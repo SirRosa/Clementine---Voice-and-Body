@@ -49,19 +49,17 @@ Separate audition and event directories: `local/agents/<engine>/<agent>/`. Exist
 
 For a recording the owner is authorized to use, add `--reference D:\path\reference.wav` to `design --agent A --engine vox`. A local PCM mono WAV is required; archive any existing audition first. OmniVoice reference mode also requires `--reference-text` with the exact source-language transcript. Do not commit or distribute source recordings. The synthetic design stage requires no external recordings.
 
-## Spoken progress protocol
-Use the standard-library notification command from the local checkout:
+## Mandatory action-only spoken notification protocol
+Owner instruction, 2026-11-29. Supersedes all previous spoken progress rules.
+- Default: complete silence. Never speak about ordinary progress, milestones, successful tests, recoverable errors, or updates that do not require the owner to return to the computer.
+- Speak only when an actual owner action is required now: review or verify results, make a decision, perform a manual operation, transfer a report, or send a continuation instruction after a turn ends.
+- State the exact action required, once. Never say that the owner does not need to return. No repeated reminders or status chatter.
+- This applies to every worker and conductor; explicitly requested audio auditions are exempt.
+- Use the local notification command only for an action-required event, e.g.:
 ```powershell
-py -3.11 notify.py update --agent A --message "Zakończyłam testy. Kontynuuję pracę. Nie potrzebuję Twojej interwencji."
-py -3.11 notify.py success --agent A
-py -3.11 notify.py decision --agent A
-py -3.11 notify.py error --agent A
+py -3.11 notify.py decision --agent A --message "Wróć do komputera i oceń próbki głosu."
 ```
-For a ready agent cache, generic notifications use that agent's local WAV; otherwise the installed Microsoft Paulina TTS voice is used. Custom messages use system TTS. The command does not change Windows volume and does not start an AI model.
-- Update: meaningful milestone, no user action necessary.
-- Success: actual accepted scope finished, not a substep.
-- Decision: genuinely blocked on the owner's choice.
-- Error: actual blocker requiring attention; distinguish recoverable issues from a halted job.
-- Play one final status before ending a work turn. Do not send misleading completion messages or repeat unchanged updates.
+- The four event types remain available for compatibility, but routine updates must never be played. Do not trigger a success or error notification unless it requires an owner action.
+- No changes to system volume.
 
 VoxCPM2 CPU tuning on Ryzen 7 5800H: set `$env:CLEMENTINE_VOX_CPU_DTYPE='float32'` before inference. This opts into an in-process runtime override, leaving upstream packages and model files untouched. Verify RAM headroom before synthesis; cached notifications require no GPU or AI model.
