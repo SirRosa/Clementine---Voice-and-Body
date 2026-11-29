@@ -5,6 +5,7 @@ import subprocess
 import agent_voice
 import voice_lab
 import clementine_voice
+import clementine_greetings
 
 MESSAGES = {
     "success": "Praca zakończona pomyślnie.",
@@ -34,6 +35,11 @@ def notify(kind, agent=None, engine=None, message=None, action=None):
     # An explicit action selects a known phrase. Unknown custom text retains its
     # exact spoken content via the legacy fallback, rather than silently dropping it.
     if action is not None or (engine is None and message is None):
+        selected = action or clementine_greetings.KIND_ACTION[kind]
+        if clementine_greetings.play_notification(selected):
+            print("NOTIFY_OK", flush=True)
+            return "clementine"
+        # Preserve the old bank's default mapping when natural-v1 is inactive.
         selected = action or clementine_voice.KIND_ACTION[kind]
         path = clementine_voice.cached(selected)
         if path is not None:
@@ -41,7 +47,7 @@ def notify(kind, agent=None, engine=None, message=None, action=None):
             print("NOTIFY_OK", flush=True)
             return "clementine"
         if action is not None:
-            speak(clementine_voice.PHRASES[selected])
+            speak(clementine_greetings.MESSAGES[selected])
             return "system-tts"
     engine = engine or "vox"
     if agent and message is None and kind in CACHE_EVENTS:
