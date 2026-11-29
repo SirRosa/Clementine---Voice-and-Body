@@ -39,9 +39,9 @@ class VoiceLabTests(unittest.TestCase):
                 voice_lab.main()
                 play.assert_called_once_with(voice_lab.LOCAL / "events" / (event + ".wav"))
 
-    def test_five_original_profiles(self):
-        self.assertEqual(len(voice_lab.PROFILES), 5)
-        self.assertEqual(len({v[2] for v in voice_lab.PROFILES.values()}), 5)
+    def test_six_original_profiles(self):
+        self.assertEqual(len(voice_lab.PROFILES), 6)
+        self.assertEqual(len({v[2] for v in voice_lab.PROFILES.values()}), 6)
 
 if __name__ == "__main__":
     unittest.main()
