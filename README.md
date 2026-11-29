@@ -57,9 +57,25 @@ Owner instruction, 2026-11-29. Supersedes all previous spoken progress rules.
 - This applies to every worker and conductor; explicitly requested audio auditions are exempt.
 - Use the local notification command only for an action-required event, e.g.:
 ```powershell
-py -3.11 notify.py decision --agent A --message "Wróć do komputera i oceń próbki głosu."
+py -3.11 notify.py decision --action review
 ```
 - The four event types remain available for compatibility, but routine updates must never be played. Do not trigger a success or error notification unless it requires an owner action.
 - No changes to system volume.
 
 VoxCPM2 CPU tuning on Ryzen 7 5800H: set `$env:CLEMENTINE_VOX_CPU_DTYPE='float32'` before inference. This opts into an in-process runtime override, leaving upstream packages and model files untouched. Verify RAM headroom before synthesis; cached notifications require no GPU or AI model.
+
+## Default Clementine notification voice (V14)
+Owner selected the consensus-reference Chatterbox Multilingual V3 voice, seed 719, CFG 0.35, exaggeration 0.35. This is the shared default notification voice named Clementine, independent of the legacy A–F audition names. No worker mapping is modified.
+
+From the project directory (or use an absolute path to the script):
+```powershell
+py -3.11 notify.py decision --action decision
+py -3.11 notify.py decision --action review
+py -3.11 notify.py decision --action controls
+py -3.11 notify.py success --action continue
+py -3.11 notify.py decision --action transfer
+py -3.11 notify.py error --action error
+```
+Only play these when the owner actually needs to act. A standard decision/success/error without --action uses the matching shared Clementine phrase when activated; routine update is silent. Explicit legacy --engine overrides remain available. Arbitrary --message still uses the previous system TTS to preserve exact instructions; use --action for one of the six cached phrases instead. Do not combine --action and --message. No dynamic inference during normal playback. Use `py -3.11 clementine_voice.py status` to validate the active bank, `listen --action review` for an explicitly requested audition, and `deactivate` to revert without deleting any WAVs. Model and references remain local. Render via the isolated .venv-chatterbox only when sufficient RAM is available, then activate after validating all six outputs.
+
+Future similarity work (deferred): obtain cleaner authorized reference recordings with consistent calm delivery, measure pitch range/contour, rhythm and spectral envelope against V14, then perform controlled single-variable reference comparisons with Polish consonant and noise checks. Preserve V14 as the baseline rather than chaining voice conversions.
