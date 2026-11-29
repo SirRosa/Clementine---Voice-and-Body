@@ -23,7 +23,7 @@ $env:HF_HOME = 'D:\Clementine-Voice\cache\hf'
 ```
 VoxCPM2: create a separate environment and install CPU PyTorch plus voxcpm and soundfile. Run `voice_lab.py audition --engine vox --device cpu`.
 
-Select a voice by listening to samples. From the project directory, `py -3.11 voice_lab.py listen --engine omni --profile 01` plays an audition; run `voice_lab.py render --engine omni --device cpu --profile 01` in the matching AI environment to render all three prompts. Use `py -3.11 voice_lab.py play success`, `play input`, or `play error` for cached playback. Never play error as a real event unless a blocker actually exists.
+Select a voice by listening to samples. From the project directory, `py -3.11 voice_lab.py listen --engine omni --profile 01` plays an audition; run `voice_lab.py render --engine omni --device cpu --profile 01` in the matching AI environment to render all three legacy prompts. Use `py -3.11 voice_lab.py play success`, `play input`, or `play error` for cached playback. Never play error as a real event unless a blocker actually exists.
 
 ## Acceptance
 - Audible, intelligible Polish audition samples, evaluated by the owner.
@@ -34,7 +34,7 @@ Select a voice by listening to samples. From the project directory, `py -3.11 vo
 Upstream: https://github.com/k2-fsa/OmniVoice and https://github.com/OpenBMB/VoxCPM. Model-specific licenses apply. No external actor recordings or weights committed.
 
 ## Worker agents (stage 3)
-A Aurora (Hinata Hyuga, Japanese); B Berthold (Trafalgar Law, Japanese); C Clementine (Gwen Tennyson, Polish); D Dyrgil (Itachi Uchiha, Japanese); E Esteban (Gustave, English); F Felicia (Power, Japanese). All output speech is Polish. The initial synthetic auditions are original vocal designs, not verified reproductions of the referenced actors. No source recordings were supplied. Accept each audition before rendering the three stable notifications. Conductors remain out of scope.
+A Aurora (Hinata Hyuga, Japanese); B Berthold (Trafalgar Law, Japanese); C Clementine (Gwen Tennyson, Polish); D Dyrgil (Itachi Uchiha, Japanese); E Esteban (Gustave, English); F Felicia (Power, Japanese). All output speech is Polish. The initial synthetic auditions are original vocal designs, not verified reproductions of the referenced actors. No source recordings were supplied. Accept each audition before rendering the four stable notifications. Conductors remain out of scope.
 
 From `D:\Clementine-Voice\project`:
 ```powershell
@@ -48,3 +48,20 @@ py -3.11 agent_voice.py status --agent all --engine vox
 Separate audition and event directories: `local/agents/<engine>/<agent>/`. Existing numbered auditions remain unchanged. The optional OmniVoice backend uses limited age/pitch tags, not freeform acting instructions.
 
 For a recording the owner is authorized to use, add `--reference D:\path\reference.wav` to `design --agent A --engine vox`. A local PCM mono WAV is required; archive any existing audition first. OmniVoice reference mode also requires `--reference-text` with the exact source-language transcript. Do not commit or distribute source recordings. The synthetic design stage requires no external recordings.
+
+## Spoken progress protocol
+Use the standard-library notification command from the local checkout:
+```powershell
+py -3.11 notify.py update --agent A --message "Zakończyłam testy. Kontynuuję pracę. Nie potrzebuję Twojej interwencji."
+py -3.11 notify.py success --agent A
+py -3.11 notify.py decision --agent A
+py -3.11 notify.py error --agent A
+```
+For a ready agent cache, generic notifications use that agent's local WAV; otherwise the installed Microsoft Paulina TTS voice is used. Custom messages use system TTS. The command does not change Windows volume and does not start an AI model.
+- Update: meaningful milestone, no user action necessary.
+- Success: actual accepted scope finished, not a substep.
+- Decision: genuinely blocked on the owner's choice.
+- Error: actual blocker requiring attention; distinguish recoverable issues from a halted job.
+- Play one final status before ending a work turn. Do not send misleading completion messages or repeat unchanged updates.
+
+VoxCPM2 CPU tuning on Ryzen 7 5800H: set `$env:CLEMENTINE_VOX_CPU_DTYPE='float32'` before inference. This opts into an in-process runtime override, leaving upstream packages and model files untouched. Verify RAM headroom before synthesis; cached notifications require no GPU or AI model.
