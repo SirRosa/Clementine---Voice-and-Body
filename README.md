@@ -92,3 +92,16 @@ py -3.11 clementine_greetings.py listen --action decision --greeting hejka
 py -3.11 clementine_greetings.py deactivate
 ```
 The natural bank is activated only after all twelve WAVs validate. Original V14 audition, original bank and GPU benchmark are preserved. Rendering is a one-time offline operation, not a notification-time dependency.
+
+## Natural-v2 extension (stage 18)
+Adds Heloł! as a seventh random greeting; seven notification messages including `release` for handing mouse/keyboard control back after tests; three standalone expressions (Dzięki, Proszę!, To koniec). Existing six message WAVs are copied with verified hashes. Greeting synthesis uses alternate deterministic seeds, Polish phonetic Haj! for Hai!, and conservative quiet-edge trimming without changing speech speed. Owner listening is required before judging naturalness. V2 only takes precedence after all seventeen WAVs verify and its manifest is activated. Otherwise v1 remains active. Release is the explicit owner-requested exception to the action-only protocol, only when previously requested control is actually relinquished. Standalone expressions are not automatic status notifications.
+
+```powershell
+py -3.11 notify.py decision --action release
+py -3.11 clementine_greetings_v2.py expressions --expression thanks
+py -3.11 clementine_greetings_v2.py expressions --expression please
+py -3.11 clementine_greetings_v2.py expressions --expression end
+py -3.11 clementine_greetings_v2.py greetings
+py -3.11 clementine_greetings_v2.py deactivate
+```
+The v2 commands require successful render and activation; before then release falls back to system TTS. Use the existing isolated CPU or CUDA environment for one-time rendering with memory checks. No runtime inference.
