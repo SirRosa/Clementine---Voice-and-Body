@@ -6,6 +6,7 @@ import agent_voice
 import voice_lab
 import clementine_voice
 import clementine_greetings
+import clementine_greetings_v2 as v2
 
 MESSAGES = {
     "success": "Praca zakończona pomyślnie.",
@@ -36,18 +37,21 @@ def notify(kind, agent=None, engine=None, message=None, action=None):
     # exact spoken content via the legacy fallback, rather than silently dropping it.
     if action is not None or (engine is None and message is None):
         selected = action or clementine_greetings.KIND_ACTION[kind]
-        if clementine_greetings.play_notification(selected):
+        if v2.play_notification(selected):
+            print("NOTIFY_OK", flush=True)
+            return "clementine"
+        if selected in clementine_greetings.MESSAGES and clementine_greetings.play_notification(selected):
             print("NOTIFY_OK", flush=True)
             return "clementine"
         # Preserve the old bank's default mapping when natural-v1 is inactive.
         selected = action or clementine_voice.KIND_ACTION[kind]
-        path = clementine_voice.cached(selected)
+        path = clementine_voice.cached(selected) if selected in clementine_voice.PHRASES else None
         if path is not None:
             voice_lab.play(path)
             print("NOTIFY_OK", flush=True)
             return "clementine"
         if action is not None:
-            speak(clementine_greetings.MESSAGES[selected])
+            speak(v2.MESSAGES[selected])
             return "system-tts"
     engine = engine or "vox"
     if agent and message is None and kind in CACHE_EVENTS:
@@ -68,7 +72,7 @@ def main():
     parser.add_argument("--agent", choices=agent_voice.AGENTS)
     parser.add_argument("--engine", choices=("vox", "omni"), default=None)
     parser.add_argument("--message", help="Exact custom spoken text; legacy system TTS when no cached action is selected")
-    parser.add_argument("--action", choices=clementine_voice.PHRASES, help="Cached Clementine action phrase")
+    parser.add_argument("--action", choices=v2.MESSAGES, help="Cached Clementine action phrase")
     args = parser.parse_args()
     if args.action and args.message is not None:
         parser.error("Choose either --action or --message; custom text must not be discarded")
