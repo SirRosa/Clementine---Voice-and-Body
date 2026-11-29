@@ -15,6 +15,9 @@ class NotificationTests(unittest.TestCase):
         z = patch("notify.ids.active", return_value=None)
         z.start()
         self.addCleanup(z.stop)
+        m = patch("notify.ids.messages_active", return_value=None)
+        m.start()
+        self.addCleanup(m.stop)
 
     def test_four_kinds(self):
         self.assertEqual(set(notify.MESSAGES), {"success", "decision", "error", "update"})
