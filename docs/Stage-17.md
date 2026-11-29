@@ -1,0 +1,7 @@
+# Stage 17 — Natural cached Clementine notifications
+Owner explicitly chose fixed cached messages over dynamic synthesis and supplied six independent greetings and six message texts. V14 reference and voice settings preserved. Name introduction removed from new messages; old bank preserved for rollback.
+- One-time CUDA render of 12 independent PCM16 mono 24 kHz WAVs completed exit 0 in 64.7 s; preflight had no UnrealEditor process and sufficient RAM/VRAM. No resident inference or dynamic synthesis in normal playback.
+- Natural bank: local/notifications/clementine-v14/natural-v1. Manifest validates all twelve WAVs and hashes. Atomic activation and status both verified exit 0. Six greetings randomly selected independently of six actions, 36 combinations, 160 ms inserted pause, one synchronous in-memory PCM playback per event. No temporary output file.
+- Unit suite 32/32 PASS. Actual notify.py success -> NATURAL_PLAYED hejj review; actual notify.py decision --action controls -> NATURAL_PLAYED hejka controls. Both NOTIFY_OK, playback process exited 0. Listening quality remains owner-evaluated. Concurrent notifications from independent processes were not tested.
+- Default success routes to review. Explicit action flags preserved; routine update silent. Arbitrary custom --message remains legacy system TTS, not dynamic Clementine; prefer cached actions. No global audio changes. Previous bank and CUDA benchmark remain intact.
+- Rollback: py -3.11 clementine_greetings.py deactivate. See README natural-v1 section.
