@@ -46,3 +46,5 @@ py -3.11 agent_voice.py play --agent A --engine vox success
 py -3.11 agent_voice.py status --agent all --engine vox
 ```
 Separate audition and event directories: `local/agents/<engine>/<agent>/`. Existing numbered auditions remain unchanged. The optional OmniVoice backend uses limited age/pitch tags, not freeform acting instructions.
+
+For a recording the owner is authorized to use, add `--reference D:\path\reference.wav` to `design --agent A --engine vox`. A local PCM mono WAV is required; archive any existing audition first. OmniVoice reference mode also requires `--reference-text` with the exact source-language transcript. Do not commit or distribute source recordings. The synthetic design stage requires no external recordings.
