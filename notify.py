@@ -8,6 +8,7 @@ import clementine_voice
 import clementine_greetings
 import clementine_greetings_v2 as v2
 import clementine_agent_ids as ids
+import clementine_game_signals as game
 
 MESSAGES = {
     "success": "Praca zakończona pomyślnie.",
@@ -42,6 +43,16 @@ def notify(kind, agent=None, engine=None, message=None, action=None, agent_id=No
     # exact spoken content via the legacy fallback, rather than silently dropping it.
     if action is not None or (engine is None and message is None):
         selected = action or clementine_greetings.KIND_ACTION[kind]
+        if selected in game.MESSAGES:
+            if game.play_notification(selected, agent_id):
+                print("NOTIFY_OK", flush=True)
+                return "clementine"
+            phrase = game.MESSAGES[selected]
+            if agent_id is not None:
+                words = " ".join(("u" if c=="Ó" else ids.DIGITS.get(c,ids.LETTERS.get(c))) for group in ids.parse_id(agent_id) for c in group)
+                phrase = words + ". " + phrase
+            speak(phrase)
+            return "system-tts"
         if ids.play_notification(selected, agent_id):
             print("NOTIFY_OK", flush=True)
             return "clementine"
@@ -85,7 +96,7 @@ def main():
     parser.add_argument("--agent", choices=agent_voice.AGENTS)
     parser.add_argument("--engine", choices=("vox", "omni"), default=None)
     parser.add_argument("--message", help="Exact custom spoken text; legacy system TTS when no cached action is selected")
-    parser.add_argument("--action", choices=tuple(v2.MESSAGES)+tuple(ids.MESSAGES), help="Cached Clementine action phrase")
+    parser.add_argument("--action", choices=tuple(v2.MESSAGES)+tuple(ids.MESSAGES)+tuple(game.MESSAGES), help="Cached Clementine action phrase")
     parser.add_argument("--agent-id", help="Spoken project/worker identifier, e.g. GP-010-F2")
     args = parser.parse_args()
     if args.action and args.message is not None:
