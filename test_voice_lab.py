@@ -43,5 +43,17 @@ class VoiceLabTests(unittest.TestCase):
         self.assertEqual(len(voice_lab.PROFILES), 6)
         self.assertEqual(len({v[2] for v in voice_lab.PROFILES.values()}), 6)
 
+    def test_cpu_dtype_override_is_opt_in(self):
+        import os
+        import types
+        fake_torch = types.SimpleNamespace(set_num_threads=lambda n: None, get_num_threads=lambda: 4)
+        fake_model = types.SimpleNamespace(tts_model=types.SimpleNamespace(sample_rate=48000))
+        fake_vox = types.SimpleNamespace(VoxCPM=types.SimpleNamespace(from_pretrained=lambda *a, **k: fake_model))
+        with patch.dict("sys.modules", {"torch": fake_torch, "voxcpm": fake_vox}), patch.dict(os.environ, {"CLEMENTINE_VOX_CPU_DTYPE": "default"}):
+            self.assertEqual(voice_lab.load("vox", "cpu"), (fake_model, 48000))
+        with patch.dict("sys.modules", {"torch": fake_torch, "voxcpm": fake_vox}), patch.dict(os.environ, {"CLEMENTINE_VOX_CPU_DTYPE": "invalid"}):
+            with self.assertRaises(ValueError):
+                voice_lab.load("vox", "cpu")
+
 if __name__ == "__main__":
     unittest.main()
