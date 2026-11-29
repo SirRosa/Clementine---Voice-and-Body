@@ -116,3 +116,6 @@ py -3.11 notify.py decision --action controls_wait --agent-id GP-010-F2
 py -3.11 clementine_agent_ids.py status
 ```
 The waiting messages are for actual requested computer-control coordination only, not routine progress or unsolicited reminders. Explicit `update` remains silent. If extension inactive, an identifier is preserved in legacy TTS fallback rather than silently discarded. Existing greeting/message bank and standalone expressions remain unchanged. Rollback: `py -3.11 clementine_agent_ids.py deactivate`.
+
+## Alphabet quality gate (stage 20)
+Owner rejected the isolated letter recordings after listening: technical PCM validity is not pronunciation quality. An alphabet-rejected.json marker blocks cached spoken identifiers; ordinary cached notifications continue, and an explicitly requested identifier falls back to system TTS. Audition remains possible; do not remove the marker until a replacement alphabet passes listening review. The separate pronunciation-v1 override uses the same U waveform for Ó and joins a Polish sentence prefix to an English-language Unreal Engine phrase, keeping original assets. Rollback overrides with `py -3.11 clementine_pronunciation.py deactivate`. Automated ASR on isolated syllables is diagnostic only; it may itself hallucinate words/repetitions.
