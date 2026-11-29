@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import random
+import re
 from pathlib import Path
 import voice_lab
 
@@ -37,8 +38,12 @@ def event_text(agent, event):
 def folder(engine, agent):
     return LOCAL / engine / agent
 
-def audition_path(engine, agent):
-    return folder(engine, agent) / "audition.wav"
+def audition_path(engine, agent, candidate=None):
+    if candidate is None:
+        return folder(engine, agent) / "audition.wav"
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", candidate):
+        raise ValueError("Invalid candidate name")
+    return folder(engine, agent) / "candidates" / (candidate + ".wav")
 
 def event_path(engine, agent, event):
     return folder(engine, agent) / "events" / (event + ".wav")
@@ -90,6 +95,8 @@ def main():
         if action in ("design", "render"):
             p.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
             p.add_argument("--missing-only", action="store_true")
+        if action in ("design", "listen"):
+            p.add_argument("--candidate", help="Named audition variant; preserves the existing audition")
         if action == "design":
             p.add_argument("--reference", type=Path, help="Local authorized voice reference WAV")
             p.add_argument("--reference-text", help="Exact spoken transcript; required for OmniVoice reference mode")
@@ -97,6 +104,14 @@ def main():
             p.add_argument("event", choices=EVENTS)
     args = parser.parse_args()
     agents = list(AGENTS) if args.agent == "all" else [args.agent]
+    candidate = getattr(args, "candidate", None)
+    if candidate:
+        if args.agent == "all":
+            parser.error("A named candidate requires a single agent")
+        try:
+            audition_path(args.engine, args.agent, candidate)
+        except ValueError as exc:
+            parser.error(str(exc))
     if args.action == "status":
         for agent in agents:
             files = {"audition": audition_path(args.engine, agent)}
@@ -106,7 +121,7 @@ def main():
         return
     if args.action in ("listen", "play"):
         for agent in agents:
-            path = audition_path(args.engine, agent) if args.action == "listen" else event_path(args.engine, agent, args.event)
+            path = audition_path(args.engine, agent, candidate) if args.action == "listen" else event_path(args.engine, agent, args.event)
             print(f"Playing {agent}: {AGENTS[agent]['name']}", flush=True)
             voice_lab.play(path)
         return
@@ -118,7 +133,7 @@ def main():
         if args.missing_only:
             parser.error("Explicit reference design cannot be combined with --missing-only")
         verify_cached(args.reference)
-        if audition_path(args.engine, args.agent).exists():
+        if audition_path(args.engine, args.agent, candidate).exists():
             parser.error("Audition already exists; preserve it before replacing the selected voice")
     if args.action == "render":
         for agent in agents:
@@ -128,7 +143,7 @@ def main():
     for agent in agents:
         print(f"Agent {agent}: {AGENTS[agent]['name']}", flush=True)
         if args.action == "design":
-            path = audition_path(args.engine, agent)
+            path = audition_path(args.engine, agent, candidate)
             if args.missing_only and path.exists():
                 verify_cached(path)
                 continue
