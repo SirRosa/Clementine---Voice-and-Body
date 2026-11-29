@@ -79,3 +79,16 @@ py -3.11 notify.py error --action error
 Only play these when the owner actually needs to act. A standard decision/success/error without --action uses the matching shared Clementine phrase when activated; routine update is silent. Explicit legacy --engine overrides remain available. Arbitrary --message still uses the previous system TTS to preserve exact instructions; use --action for one of the six cached phrases instead. Do not combine --action and --message. No dynamic inference during normal playback. Use `py -3.11 clementine_voice.py status` to validate the active bank, `listen --action review` for an explicitly requested audition, and `deactivate` to revert without deleting any WAVs. Model and references remain local. Render via the isolated .venv-chatterbox only when sufficient RAM is available, then activate after validating all six outputs.
 
 Future similarity work (deferred): obtain cleaner authorized reference recordings with consistent calm delivery, measure pitch range/contour, rhythm and spectral envelope against V14, then perform controlled single-variable reference comparisons with Polish consonant and noise checks. Preserve V14 as the baseline rather than chaining voice conversions.
+
+## Natural Clementine notifications (stage 17)
+The owner selected cached playback, not live inference. The natural-v1 bank under local/notifications/clementine-v14 contains six independent greetings (Hej, Hejj, Hejka, Hejo, Hai!, Halo?) and six independent user-specified messages, with no spoken self-introduction. Each action randomly selects one greeting, joins it with the requested message using 160 ms of silence, and plays the combined PCM synchronously from memory. All 36 greeting/message combinations are possible without rendering 36 files. No runtime model, VRAM, API or network. Default success maps to review; default decision/error retain their meanings. Existing --action commands remain valid. Action-only notification protocol remains mandatory; update remains silent. Exact arbitrary --message still uses legacy system TTS, not dynamic Clementine synthesis; select a cached action instead where appropriate.
+
+```powershell
+py -3.11 clementine_greetings.py status
+py -3.11 notify.py decision --action controls
+# Explicit audition (fixed greeting for comparison):
+py -3.11 clementine_greetings.py listen --action decision --greeting hejka
+# Rollback to original V14 bank, without deleting audio:
+py -3.11 clementine_greetings.py deactivate
+```
+The natural bank is activated only after all twelve WAVs validate. Original V14 audition, original bank and GPU benchmark are preserved. Rendering is a one-time offline operation, not a notification-time dependency.
