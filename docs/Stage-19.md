@@ -1,0 +1,8 @@
+# Stage 19 — Agent ID extension, complete
+Owner requested three test-control messages, digits 0–9 and a full alphabet for identifying agents such as GP-010-F2.
+- Initial render interrupted when Unreal launched and available VRAM dropped to 202 MiB. Stopped only Clementine's own render child; preserved 16 clips. Next attempt produced D but aborted on localized tasklist output decoding; fixed in 77fdb9c9f72affd9da95fb55ba9b34bce74ccbe0.
+- Three messages independently activated while alphabet incomplete. Final resume: 17498480 KiB free RAM, 5730 MiB free VRAM, CUDA, no UnrealEditor at start. Produced 31 remaining letters, exited 0 in 99.633 s.
+- Full extension verified and activated: 3 messages, 10 digits, 35 letters (A–Z + Polish diacritics). All 48 PCM WAVs and manifest checks passed; 47/47 unit tests PASS after final guard fix. Existing natural-v2 bank remains intact (17 clips).
+- Actual audition: 34 previously completed clips played in order, exit 0. Then all 31 new letters played, followed by actual notify.py decision --action focus_unreal --agent-id GP-010-F2. Playback log EXTENSION_PLAYED hej GP-010-F2 focus_unreal and NOTIFY_OK; exit 0. Total 65 individual current clips played, plus assembled example.
+- Technical validation is not a pronunciation assessment. Some letters (especially B 1.98 s, O and Y 2.34 s, Z 3.27 s) are unusually long; need owner listening feedback before any further rerender. No dynamic synthesis at runtime.
+- Full activation status: {"full":{"messages":3,"digits":10,"letters":35},"messages_only":3}. No global volume changes. No other processes terminated. Rollback documented in README.
