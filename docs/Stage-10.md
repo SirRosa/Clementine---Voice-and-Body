@@ -1,0 +1,8 @@
+# Stage 10 — Chatterbox Multilingual V3
+Owner rejected V6 and V7: both noisy, neither resembles Hinata, less natural than earlier versions. Neither activated.
+- Installed independent .venv-chatterbox on Python 3.11, CPU Torch/Torchaudio 2.6.0, Chatterbox 0.1.7 from upstream ab55923c27757c90cfcc407baa57dc25a7d25217, Perth ff1c8ac55a976971245cdd53c18d6131ca00d993. pip check exit 0. Existing engines untouched.
+- Model snapshot 5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18, six requested files downloaded successfully. Cangjie mapping warning and Chinese segmentation model download at initialization; Polish generation succeeded.
+- V8 uses same 8–18 s Demucs/mild reference, language pl, exaggeration 0.35, cfg 0.35, seed 719, model v3; no deliberate pitch or formant manipulation. Official watermark stage retained. Actual generation exit 0, output local/agents/chatterbox/A/candidates/v3-demucs-08-18-v1.wav, 6.48 s / 24 kHz, SHA256 19ed8d8885dcf8827c51c66984962401c1915673355b6390f1ea22ed516b6927.
+- Local Whisper-small Polish ASR comparison exit 0: V8, rejected V4 and original designed Aurora all have word error rate 0.0 after punctuation/case normalization. This confirms recognized words but does NOT establish naturalness, voice likeness or absence of noise. V4 demonstrates the limitation of ASR for perceptual quality.
+- Initially memory pressure from two Unreal instances; rechecked before inference and respected 12 GiB guard. No user process stopped; no audio uploaded, no activation, no volume change.
+- Next: owner listens to V8, assesses naturalness, likeness and noise. Chatterbox is retired upstream and cross-language reference remains experimental.
