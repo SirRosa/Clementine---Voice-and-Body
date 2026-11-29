@@ -4,6 +4,7 @@ import base64
 import subprocess
 import agent_voice
 import voice_lab
+import clementine_voice
 
 MESSAGES = {
     "success": "Praca zakończona pomyślnie.",
@@ -27,7 +28,22 @@ def speak(message):
     encoded = base64.b64encode(command.encode("utf-16-le")).decode("ascii")
     subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], check=True)
 
-def notify(kind, agent=None, engine="vox", message=None):
+def notify(kind, agent=None, engine=None, message=None, action=None):
+    if kind == "update":
+        return "silent"
+    # An explicit action selects a known phrase. Unknown custom text retains its
+    # exact spoken content via the legacy fallback, rather than silently dropping it.
+    if action is not None or (engine is None and message is None):
+        selected = action or clementine_voice.KIND_ACTION[kind]
+        path = clementine_voice.cached(selected)
+        if path is not None:
+            voice_lab.play(path)
+            print("NOTIFY_OK", flush=True)
+            return "clementine"
+        if action is not None:
+            speak(clementine_voice.PHRASES[selected])
+            return "system-tts"
+    engine = engine or "vox"
     if agent and message is None and kind in CACHE_EVENTS:
         path = agent_voice.event_path(engine, agent, CACHE_EVENTS[kind])
         if path.is_file():
@@ -44,10 +60,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kind", choices=MESSAGES)
     parser.add_argument("--agent", choices=agent_voice.AGENTS)
-    parser.add_argument("--engine", choices=("vox", "omni"), default="vox")
-    parser.add_argument("--message", help="Custom spoken text; uses system TTS until dynamic generation is explicitly enabled")
+    parser.add_argument("--engine", choices=("vox", "omni"), default=None)
+    parser.add_argument("--message", help="Exact custom spoken text; legacy system TTS when no cached action is selected")
+    parser.add_argument("--action", choices=clementine_voice.PHRASES, help="Cached Clementine action phrase")
     args = parser.parse_args()
-    notify(args.kind, args.agent, args.engine, args.message)
+    if args.action and args.message is not None:
+        parser.error("Choose either --action or --message; custom text must not be discarded")
+    notify(args.kind, args.agent, args.engine, args.message, args.action)
 
 if __name__ == "__main__":
     main()
