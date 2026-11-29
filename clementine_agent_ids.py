@@ -163,8 +163,8 @@ def render(device):
             if device=="cuda":
                 # Abort this offline render at a safe clip boundary if an
                 # Unreal Editor session starts after the initial preflight.
-                running=subprocess.run(["tasklist","/FI","IMAGENAME eq UnrealEditor.exe","/FO","CSV","/NH"],capture_output=True,text=True,check=True)
-                if "unrealeditor.exe" in running.stdout.lower() or torch.cuda.mem_get_info()[0]<512*2**20:
+                running=subprocess.run(["tasklist","/FI","IMAGENAME eq UnrealEditor.exe","/FO","CSV","/NH"],capture_output=True,check=True)
+                if b"unrealeditor.exe" in running.stdout.lower() or torch.cuda.mem_get_info()[0]<512*2**20:
                     raise RuntimeError("CUDA render guard: Unreal active or VRAM exhausted; existing clips preserved")
             random.seed(719)
             np.random.seed(719)
