@@ -46,5 +46,14 @@ class AgentIdTests(unittest.TestCase):
             combine.assert_called_once_with([("greeting",0),("id",220),("message",220)])
             sound.PlaySound.assert_called_once_with(b"wave",sound.SND_MEMORY)
 
+    def test_partial_messages(self):
+        sound=Mock()
+        with patch("clementine_agent_ids.active",return_value=None), patch("clementine_agent_ids.v2.active",return_value={}), patch("clementine_agent_ids.messages_active",return_value={}), patch("clementine_agent_ids.random.choice",return_value="hej"), patch("clementine_agent_ids.v2.checked",return_value="greeting"), patch("clementine_agent_ids.checked",return_value="message"), patch("clementine_agent_ids.combine",return_value=b"wave") as combine, patch.dict("sys.modules",{"winsound":sound}):
+            self.assertTrue(ids.play_notification("focus_unreal"))
+            combine.assert_called_once_with([("greeting",0),("message",160)])
+            self.assertFalse(ids.play_notification("focus_unreal","GP-010-F2"))
+            self.assertFalse(ids.play_notification("review"))
+            sound.PlaySound.assert_called_once_with(b"wave",sound.SND_MEMORY)
+
 if __name__=="__main__":
     unittest.main()
