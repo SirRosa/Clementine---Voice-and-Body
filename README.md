@@ -32,3 +32,17 @@ Select a voice by listening to samples. From the project directory, `py -3.11 vo
 - No GPU contention with Unreal Editor in the normal notification path.
 
 Upstream: https://github.com/k2-fsa/OmniVoice and https://github.com/OpenBMB/VoxCPM. Model-specific licenses apply. No external actor recordings or weights committed.
+
+## Worker agents (stage 3)
+A Aurora (Hinata Hyuga, Japanese); B Berthold (Trafalgar Law, Japanese); C Clementine (Gwen Tennyson, Polish); D Dyrgil (Itachi Uchiha, Japanese); E Esteban (Gustave, English); F Felicia (Power, Japanese). All output speech is Polish. The initial synthetic auditions are original vocal designs, not verified reproductions of the referenced actors. No source recordings were supplied. Accept each audition before rendering the three stable notifications. Conductors remain out of scope.
+
+From `D:\Clementine-Voice\project`:
+```powershell
+$env:HF_HOME = 'D:\Clementine-Voice\cache\hf'
+..\.venv-vox\Scripts\python.exe agent_voice.py design --agent all --engine vox --device cpu --missing-only
+py -3.11 agent_voice.py listen --agent A --engine vox
+..\.venv-vox\Scripts\python.exe agent_voice.py render --agent A --engine vox --device cpu
+py -3.11 agent_voice.py play --agent A --engine vox success
+py -3.11 agent_voice.py status --agent all --engine vox
+```
+Separate audition and event directories: `local/agents/<engine>/<agent>/`. Existing numbered auditions remain unchanged. The optional OmniVoice backend uses limited age/pitch tags, not freeform acting instructions.
