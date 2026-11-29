@@ -28,7 +28,17 @@ CONTEXTS=[
 def file(key,kind,attempt=0):
     return BANK/kind/(f"u{ord(key):04x}"+(f"-{attempt}" if kind=="sources" else "")+".wav")
 
+TARGETED={
+    "E":("Zaznacz literę","e","na czerwono."),
+    "Q":("Kieruj się","ku","światłu."),
+    "V":("Proszę zaznacz literę","fau","na ekranie."),
+    "Ą":("Zapisz samogłoskę","ą","na kartce."),
+    "Ć":("Znak o nazwie","cie","znajduje się tutaj."),
+    "Ę":("Zapisz samogłoskę","ę","na kartce."),
+    "Ź":("Wybierz znak","ziet","na ekranie."),
+}
 def parts(key,attempt):
+    if attempt==3 and key in TARGETED:return TARGETED[key]
     pre,post=CONTEXTS[(KEYS.index(key)+attempt*3)%len(CONTEXTS)]
     return pre,NAMES[key],post
 
@@ -134,7 +144,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("command",choices=("render","extract","status","listen"))
     p.add_argument("--device",choices=("cuda","cpu"),default="cpu")
-    p.add_argument("--attempt",type=int,choices=range(3),default=0)
+    p.add_argument("--attempt",type=int,choices=range(4),default=0)
     p.add_argument("--limit",type=int,default=34)
     a=p.parse_args()
     if a.command=="render":render(a.device,a.attempt,a.limit)
