@@ -20,6 +20,7 @@ PROFILES = {
     "03": ("female, young adult, high pitch", "A young adult woman, delicate bright voice, intimate and kind, slight smile, clear diction, natural Polish.", 103),
     "04": ("female, young adult, moderate pitch", "A young adult woman, calm and tender, lightly breathy but clear, smooth and melodic, natural Polish.", 151),
     "05": ("female, young adult, very high pitch", "A young adult woman, light animated-character voice, sweet and shy but not childish, clear Polish diction.", 211),
+    "06": ("female, young adult, very high pitch", "A young adult woman, soft, youthful, airy and gentle, clear Polish diction, light melodic tone.", 307),
 }
 
 def inspect_wav(path):
@@ -83,6 +84,8 @@ def main():
         p.add_argument("--engine", choices=("omni", "vox"), default="omni")
         p.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
         p.add_argument("--profile", choices=PROFILES, required=action == "render")
+        if action == "audition":
+            p.add_argument("--missing-only", action="store_true", help="Preserve existing auditions")
     p = sub.add_parser("play")
     p.add_argument("event", choices=EVENTS)
     p = sub.add_parser("listen")
@@ -103,7 +106,12 @@ def main():
     model, rate = load(args.engine, args.device)
     if args.action == "audition":
         for profile in ([args.profile] if args.profile else PROFILES):
-            synth(model, rate, args.engine, SAMPLE, profile, base / (profile + ".wav"))
+            path = base / (profile + ".wav")
+            if args.missing_only and path.exists():
+                inspect_wav(path)
+                print(f"Preserved {profile}", flush=True)
+                continue
+            synth(model, rate, args.engine, SAMPLE, profile, path)
     else:
         for event, message in EVENTS.items():
             synth(model, rate, args.engine, message, args.profile,
