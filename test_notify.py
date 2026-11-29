@@ -9,6 +9,9 @@ class NotificationTests(unittest.TestCase):
         p = patch("clementine_greetings.active", return_value=None)
         p.start()
         self.addCleanup(p.stop)
+        q = patch("notify.v2.active", return_value=None)
+        q.start()
+        self.addCleanup(q.stop)
 
     def test_four_kinds(self):
         self.assertEqual(set(notify.MESSAGES), {"success", "decision", "error", "update"})
@@ -68,6 +71,16 @@ class NotificationTests(unittest.TestCase):
         with patch("clementine_greetings.play_notification", return_value=True) as play:
             self.assertEqual(notify.notify("decision", action="transfer"), "clementine")
             play.assert_called_once_with("transfer")
+
+    def test_release_v2(self):
+        with patch("notify.v2.play_notification", return_value=True) as play:
+            self.assertEqual(notify.notify("decision", action="release"), "clementine")
+            play.assert_called_once_with("release")
+
+    def test_release_fallback(self):
+        with patch("notify.speak") as speak:
+            self.assertEqual(notify.notify("decision", action="release"), "system-tts")
+            speak.assert_called_once_with(notify.v2.MESSAGES["release"])
 
 if __name__ == "__main__":
     unittest.main()
