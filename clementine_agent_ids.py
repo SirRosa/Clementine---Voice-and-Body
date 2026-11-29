@@ -4,6 +4,7 @@ import io
 import json
 import random
 import re
+import subprocess
 import unicodedata
 import wave
 import agent_voice
@@ -47,6 +48,33 @@ def active():
         if set(d[group])!=set(phrases) or any(d[group][k]["text"]!=t for k,t in phrases.items()):
             raise ValueError("Incomplete extension")
     return d
+
+def message_manifest():
+    data={"profile":"Clementine-agent-messages-v1","reference_sha256":cv.REFERENCE_SHA,"messages":{}}
+    for key,phrase in MESSAGES.items():
+        info=cv.verify(file_for("messages",key))
+        if info["rate"]!=24000: raise ValueError("Unexpected sample rate")
+        data["messages"][key]={"text":phrase,**info}
+    return data
+
+def messages_active():
+    p=BANK/"messages-active.json"
+    if not p.is_file(): return None
+    d=json.loads(p.read_text(encoding="utf-8"))
+    if d["profile"]!="Clementine-agent-messages-v1" or d["reference_sha256"]!=cv.REFERENCE_SHA:
+        raise ValueError("Invalid message extension")
+    if set(d["messages"])!=set(MESSAGES) or any(d["messages"][k]["text"]!=t for k,t in MESSAGES.items()):
+        raise ValueError("Incomplete message extension")
+    return d
+
+def activate_messages():
+    cv.verify(cv.REFERENCE,cv.REFERENCE_SHA)
+    cv.verify(cv.AUDITION,cv.AUDITION_SHA)
+    d=message_manifest()
+    tmp=BANK/"messages-active.tmp"
+    tmp.write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding="utf-8")
+    tmp.replace(BANK/"messages-active.json")
+    print("MESSAGES_ACTIVE",len(MESSAGES),flush=True)
 
 def activate():
     cv.verify(cv.REFERENCE,cv.REFERENCE_SHA)
@@ -99,7 +127,11 @@ def play_notification(action,identifier=None,greeting=None):
     if action not in MESSAGES and action not in v2.MESSAGES: raise ValueError("Unknown action")
     data=active()
     base=v2.active()
-    if data is None or base is None: return False
+    if base is None: return False
+    if data is None:
+        if identifier or action not in MESSAGES: return False
+        data=messages_active()
+        if data is None: return False
     greeting=greeting or random.choice(tuple(v2.GREETINGS))
     segments=[(v2.checked(base,"greetings",greeting),0)]
     if identifier: segments.extend(identifier_segments(data,identifier))
@@ -128,6 +160,12 @@ def render(device):
             if path.exists():
                 cv.verify(path)
                 continue
+            if device=="cuda":
+                # Abort this offline render at a safe clip boundary if an
+                # Unreal Editor session starts after the initial preflight.
+                running=subprocess.run(["tasklist","/FI","IMAGENAME eq UnrealEditor.exe","/FO","CSV","/NH"],capture_output=True,text=True,check=True)
+                if "unrealeditor.exe" in running.stdout.lower() or torch.cuda.mem_get_info()[0]<512*2**20:
+                    raise RuntimeError("CUDA render guard: Unreal active or VRAM exhausted; existing clips preserved")
             random.seed(719)
             np.random.seed(719)
             torch.manual_seed(719)
@@ -144,7 +182,7 @@ def render(device):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("command",choices=("render","activate","status","listen","symbols","deactivate"))
+    p.add_argument("command",choices=("render","activate","activate-messages","status","listen","symbols","deactivate"))
     p.add_argument("--device",choices=("cpu","cuda"),default="cpu")
     p.add_argument("--action",choices=tuple(v2.MESSAGES)+tuple(MESSAGES),default="focus_unreal")
     p.add_argument("--agent-id")
@@ -153,12 +191,16 @@ def main():
     a=p.parse_args()
     if a.command=="render": render(a.device)
     elif a.command=="activate": activate()
+    elif a.command=="activate-messages": activate_messages()
     elif a.command=="status":
         d=active()
         if d and d!=verified_manifest(): raise ValueError("Checksum mismatch")
-        print(json.dumps({g:len(d[g]) for g in GROUPS} if d else None))
+        m=messages_active()
+        if m and m!=message_manifest(): raise ValueError("Message checksum mismatch")
+        print(json.dumps({"full":{g:len(d[g]) for g in GROUPS} if d else None,"messages_only":len(m["messages"]) if m else None}))
     elif a.command=="deactivate":
         (BANK/"active.json").unlink(missing_ok=True)
+        (BANK/"messages-active.json").unlink(missing_ok=True)
     elif a.command=="symbols":
         d=active()
         if not d: raise RuntimeError("Extension inactive")
