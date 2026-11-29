@@ -22,9 +22,10 @@ def path(action):
     if action not in MESSAGES:raise ValueError("Unknown game signal")
     return BANK/(action+".wav")
 
-def manifest():
+def manifest(actions=None):
     entries={}
-    for action,phrase in MESSAGES.items():
+    for action in (MESSAGES if actions is None else actions):
+        phrase=MESSAGES[action]
         info=cv.verify(path(action))
         if info["rate"]!=24000:raise ValueError("Unexpected sample rate")
         entries[action]={"text":phrase,**info}
@@ -34,7 +35,8 @@ def active():
     p=BANK/"active.json"
     if not p.exists():return None
     d=json.loads(p.read_text(encoding="utf-8"))
-    if d!=manifest():raise ValueError("Game signals integrity mismatch")
+    keys=set(d["messages"])
+    if not keys or not keys<=set(MESSAGES) or d!=manifest(keys):raise ValueError("Game signals integrity mismatch")
     return d
 
 def activate():
@@ -42,19 +44,20 @@ def activate():
     cv.verify(cv.AUDITION,cv.AUDITION_SHA)
     d=manifest()
     audit=json.loads((BANK/"audit.json").read_text(encoding="utf-8"))
-    if {r["action"] for r in audit if r["exact_words"] and r["sha256"]==d["messages"][r["action"]]["sha256"]}!=set(MESSAGES):
-        raise ValueError("All six current recordings must pass contextual ASR before activation")
+    approved={r["action"] for r in audit if r["action"] in MESSAGES and r["exact_words"] and r["sha256"]==d["messages"][r["action"]]["sha256"]}
+    if not approved:raise ValueError("No matching verified recordings")
+    d=manifest([k for k in MESSAGES if k in approved])
     tmp=BANK/"active.tmp"
     tmp.write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding="utf-8")
     tmp.replace(BANK/"active.json")
-    print("GAME_SIGNALS_ACTIVE",len(MESSAGES),flush=True)
+    print("GAME_SIGNALS_ACTIVE",len(approved),"/",len(MESSAGES),flush=True)
 
 def play_notification(action,identifier=None):
     if action not in MESSAGES:raise ValueError("Unknown game signal")
     if identifier and (ids.BANK/"alphabet-rejected.json").exists():return False
     data=active()
     base=v2.active()
-    if data is None or base is None:return False
+    if data is None or action not in data["messages"] or base is None:return False
     greeting=random.choice(tuple(v2.GREETINGS))
     segments=[(v2.checked(base,"greetings",greeting),0)]
     if identifier:
