@@ -7,6 +7,13 @@ from unittest.mock import patch, Mock
 import clementine_agent_ids as ids
 
 class AgentIdTests(unittest.TestCase):
+    def setUp(self):
+        d=tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        p=patch("clementine_agent_ids.BANK",Path(d.name))
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_inventory(self):
         self.assertEqual(len(ids.DIGITS),10)
         self.assertEqual(len(ids.LETTERS),35)
@@ -54,6 +61,16 @@ class AgentIdTests(unittest.TestCase):
             self.assertFalse(ids.play_notification("focus_unreal","GP-010-F2"))
             self.assertFalse(ids.play_notification("review"))
             sound.PlaySound.assert_called_once_with(b"wave",sound.SND_MEMORY)
+
+    def test_quarantined_alphabet(self):
+        (ids.BANK/"alphabet-rejected.json").touch()
+        with patch("clementine_agent_ids.active") as active:
+            self.assertFalse(ids.play_notification("focus_unreal","GP-010-F2"))
+            active.assert_not_called()
+
+    def test_pronunciation_override(self):
+        with patch("clementine_agent_ids.cv.verify"), patch("clementine_agent_ids.pronunciation.override",return_value=Path("corrected.wav")):
+            self.assertEqual(ids.checked({"letters":{"Ó":{"sha256":"old"}}},"letters","Ó"),Path("corrected.wav"))
 
 if __name__=="__main__":
     unittest.main()
