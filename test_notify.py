@@ -5,6 +5,11 @@ from unittest.mock import patch
 import notify
 
 class NotificationTests(unittest.TestCase):
+    def setUp(self):
+        p = patch("clementine_greetings.active", return_value=None)
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_four_kinds(self):
         self.assertEqual(set(notify.MESSAGES), {"success", "decision", "error", "update"})
         self.assertEqual(notify.CACHE_EVENTS["decision"], "input")
@@ -51,6 +56,18 @@ class NotificationTests(unittest.TestCase):
             self.assertEqual(notify.notify("decision", message="Sprawdź konkretne okno."), "system-tts")
             speak.assert_called_once_with("Sprawdź konkretne okno.")
             cached.assert_not_called()
+
+    def test_natural_default_success(self):
+        with patch("clementine_greetings.play_notification", return_value=True) as play, patch("clementine_voice.cached") as legacy, patch("notify.speak") as speak:
+            self.assertEqual(notify.notify("success"), "clementine")
+            play.assert_called_once_with("review")
+            legacy.assert_not_called()
+            speak.assert_not_called()
+
+    def test_natural_explicit_action(self):
+        with patch("clementine_greetings.play_notification", return_value=True) as play:
+            self.assertEqual(notify.notify("decision", action="transfer"), "clementine")
+            play.assert_called_once_with("transfer")
 
 if __name__ == "__main__":
     unittest.main()
