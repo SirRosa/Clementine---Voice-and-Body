@@ -7,6 +7,7 @@ import voice_lab
 import clementine_voice
 import clementine_greetings
 import clementine_greetings_v2 as v2
+import clementine_agent_ids as ids
 
 MESSAGES = {
     "success": "Praca zakończona pomyślnie.",
@@ -30,14 +31,26 @@ def speak(message):
     encoded = base64.b64encode(command.encode("utf-16-le")).decode("ascii")
     subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], check=True)
 
-def notify(kind, agent=None, engine=None, message=None, action=None):
+def notify(kind, agent=None, engine=None, message=None, action=None, agent_id=None):
     if kind == "update":
         return "silent"
+    if agent_id is not None:
+        ids.parse_id(agent_id)
+        if message is not None or engine is not None:
+            raise ValueError("Agent ID requires a cached Clementine action")
     # An explicit action selects a known phrase. Unknown custom text retains its
     # exact spoken content via the legacy fallback, rather than silently dropping it.
     if action is not None or (engine is None and message is None):
         selected = action or clementine_greetings.KIND_ACTION[kind]
-        if v2.play_notification(selected):
+        if ids.play_notification(selected, agent_id):
+            print("NOTIFY_OK", flush=True)
+            return "clementine"
+        if agent_id is not None:
+            # Never silently discard an identifier when the extension is inactive.
+            words = " ".join(ids.DIGITS.get(c,ids.LETTERS.get(c)) for group in ids.parse_id(agent_id) for c in group)
+            speak(words + ". " + (ids.MESSAGES[selected] if selected in ids.MESSAGES else v2.MESSAGES[selected]))
+            return "system-tts"
+        if selected in v2.MESSAGES and v2.play_notification(selected):
             print("NOTIFY_OK", flush=True)
             return "clementine"
         if selected in clementine_greetings.MESSAGES and clementine_greetings.play_notification(selected):
@@ -51,7 +64,7 @@ def notify(kind, agent=None, engine=None, message=None, action=None):
             print("NOTIFY_OK", flush=True)
             return "clementine"
         if action is not None:
-            speak(v2.MESSAGES[selected])
+            speak(ids.MESSAGES[selected] if selected in ids.MESSAGES else v2.MESSAGES[selected])
             return "system-tts"
     engine = engine or "vox"
     if agent and message is None and kind in CACHE_EVENTS:
@@ -72,11 +85,12 @@ def main():
     parser.add_argument("--agent", choices=agent_voice.AGENTS)
     parser.add_argument("--engine", choices=("vox", "omni"), default=None)
     parser.add_argument("--message", help="Exact custom spoken text; legacy system TTS when no cached action is selected")
-    parser.add_argument("--action", choices=v2.MESSAGES, help="Cached Clementine action phrase")
+    parser.add_argument("--action", choices=tuple(v2.MESSAGES)+tuple(ids.MESSAGES), help="Cached Clementine action phrase")
+    parser.add_argument("--agent-id", help="Spoken project/worker identifier, e.g. GP-010-F2")
     args = parser.parse_args()
     if args.action and args.message is not None:
         parser.error("Choose either --action or --message; custom text must not be discarded")
-    notify(args.kind, args.agent, args.engine, args.message, args.action)
+    notify(args.kind, args.agent, args.engine, args.message, args.action, args.agent_id)
 
 if __name__ == "__main__":
     main()
