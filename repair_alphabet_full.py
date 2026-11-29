@@ -42,7 +42,18 @@ def parts(key,attempt):
     pre,post=CONTEXTS[(KEYS.index(key)+attempt*3)%len(CONTEXTS)]
     return pre,NAMES[key],post
 
+def seed_manual_e():
+    """Owner selected the second E crop despite imperfect naturalness."""
+    src=BANK/"manual-E"/"b.wav"
+    if not src.exists(): return
+    info=cv.verify(src,"935ce327fadd1a0f067ebd51d57628ae4ea3a46793e75104a0718f0a0fe2c9a4")
+    dst=file("E","candidates")
+    dst.parent.mkdir(parents=True,exist_ok=True)
+    if not dst.exists(): shutil.copyfile(src,dst)
+    cv.verify(dst,info["sha256"])
+
 def seed_pilot():
+    seed_manual_e()
     rows=json.loads((pilot.BANK/"report.json").read_text(encoding="utf-8"))
     for row in rows:
         key=row["letter"]
