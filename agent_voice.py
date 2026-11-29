@@ -69,7 +69,7 @@ def synth(model, rate, engine, agent, text, path, reference=None, ref_text=None)
     if engine == "vox":
         kwargs = {"reference_wav_path": str(reference)} if reference else {}
         audio = model.generate(text=text if reference else f"({p['style']}){text}",
-                               cfg_value=2.0, inference_timesteps=10, seed=seed, **kwargs)
+                               cfg_value=2.0, inference_timesteps=10, **kwargs)
     else:
         kwargs = {"ref_audio": str(reference), "ref_text": ref_text} if reference else {"instruct": p["omni"]}
         audio = model.generate(text=text, **kwargs)[0]
