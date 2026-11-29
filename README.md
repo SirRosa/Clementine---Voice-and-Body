@@ -11,14 +11,19 @@ Local Windows voice assistant foundation. Stage 1: original Polish synthetic voi
 ## Local setup
 Windows, Python 3.11, isolated environments under D:\Clementine-Voice. Model weights and generated audio stay local.
 ```powershell
+Set-Location D:\Clementine-Voice
+# Clone into project if not already present.
+git clone https://github.com/SirRosa/Clementine---Voice-and-Body.git project
 py -3.11 -m venv .venv-omni
+$env:PIP_CACHE_DIR = 'D:\Clementine-Voice\cache\pip'
+$env:HF_HOME = 'D:\Clementine-Voice\cache\hf'
 .\.venv-omni\Scripts\python.exe -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
 .\.venv-omni\Scripts\python.exe -m pip install omnivoice soundfile
-.\.venv-omni\Scripts\python.exe voice_lab.py audition --engine omni --device cpu
+.\.venv-omni\Scripts\python.exe project\voice_lab.py audition --engine omni --device cpu
 ```
 VoxCPM2: create a separate environment and install CPU PyTorch plus voxcpm and soundfile. Run `voice_lab.py audition --engine vox --device cpu`.
 
-Select a voice by listening to samples. Then render the three event prompts using the selected synthetic recording as the voice reference and run `voice_lab.py play success`, `play input`, or `play error`. Never play error as a real event unless a blocker actually exists.
+Select a voice by listening to samples. From the project directory, `py -3.11 voice_lab.py listen --engine omni --profile 01` plays an audition; run `voice_lab.py render --engine omni --device cpu --profile 01` in the matching AI environment to render all three prompts. Use `py -3.11 voice_lab.py play success`, `play input`, or `play error` for cached playback. Never play error as a real event unless a blocker actually exists.
 
 ## Acceptance
 - Audible, intelligible Polish audition samples, evaluated by the owner.
