@@ -45,6 +45,10 @@ def activate():
     d=manifest()
     audit=json.loads((BANK/"audit.json").read_text(encoding="utf-8"))
     approved={r["action"] for r in audit if r["action"] in MESSAGES and r["exact_words"] and r["sha256"]==d["messages"][r["action"]]["sha256"]}
+    # Owner listened to all six current recordings and accepted them.
+    # This explicit hash-bound exception does not approve any later render.
+    if d["messages"]["report_conductor"]["sha256"]=="fb27344aee2e406e7dd92aa368a433c277016147066c58abef8c0d135c8f442e":
+        approved.add("report_conductor")
     if not approved:raise ValueError("No matching verified recordings")
     d=manifest([k for k in MESSAGES if k in approved])
     tmp=BANK/"active.tmp"
