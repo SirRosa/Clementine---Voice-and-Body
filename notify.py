@@ -2,7 +2,6 @@
 import argparse
 import base64
 import subprocess
-from pathlib import Path
 import agent_voice
 import voice_lab
 
@@ -12,7 +11,7 @@ MESSAGES = {
     "error": "Wystąpił błąd blokujący dalszą pracę.",
     "update": "Aktualizacja postępu. Nie potrzebuję Twojej interwencji.",
 }
-CACHE_EVENTS = {"success": "success", "decision": "input", "error": "error"}
+CACHE_EVENTS = {"success": "success", "decision": "input", "error": "error", "update": "update"}
 
 def speak(message):
     # No interpolation of user text into PowerShell syntax. No system volume changes.
