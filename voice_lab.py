@@ -1,6 +1,7 @@
 """Local audition, voice lock and cached notifications for Clementine."""
 import argparse
 import json
+import os
 import random
 import sys
 import wave
@@ -46,8 +47,19 @@ def load(engine, device):
                                          dtype=torch.float16 if device == "cuda" else torch.float32)
         return model, 24000
     from voxcpm import VoxCPM
-    model = VoxCPM.from_pretrained("openbmb/VoxCPM2", device=device,
-                                   optimize=False, load_denoiser=False)
+    # CPU float32 is opt-in: older AVX2 CPUs emulate bfloat16 slowly.
+    # Scope the override to construction; never edit the installed package or model cache.
+    dtype = os.environ.get("CLEMENTINE_VOX_CPU_DTYPE", "default")
+    if dtype not in ("default", "float32"):
+        raise ValueError("CLEMENTINE_VOX_CPU_DTYPE must be default or float32")
+    if device == "cpu" and dtype == "float32":
+        from unittest.mock import patch
+        with patch("voxcpm.model.voxcpm2.pick_runtime_dtype", return_value="float32"):
+            model = VoxCPM.from_pretrained("openbmb/VoxCPM2", device=device,
+                                           optimize=False, load_denoiser=False)
+    else:
+        model = VoxCPM.from_pretrained("openbmb/VoxCPM2", device=device,
+                                       optimize=False, load_denoiser=False)
     return model, model.tts_model.sample_rate
 
 def synth(model, rate, engine, text, profile, path, reference=None):
