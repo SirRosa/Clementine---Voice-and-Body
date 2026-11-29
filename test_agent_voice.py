@@ -28,5 +28,17 @@ class AgentVoiceTests(unittest.TestCase):
     def test_audition_does_not_replace_legacy_files(self):
         self.assertNotEqual(a.audition_path("omni", "C").parent, a.voice_lab.LOCAL / "auditions" / "omni")
 
+    def test_reference_needs_single_agent(self):
+        with patch("sys.argv", ["agent_voice.py", "design", "--agent", "all", "--reference", "sample.wav"]), patch("voice_lab.load") as load:
+            with self.assertRaises(SystemExit):
+                a.main()
+            load.assert_not_called()
+
+    def test_omni_reference_needs_transcript(self):
+        with patch("sys.argv", ["agent_voice.py", "design", "--engine", "omni", "--agent", "A", "--reference", "sample.wav"]), patch("voice_lab.load") as load:
+            with self.assertRaises(SystemExit):
+                a.main()
+            load.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
