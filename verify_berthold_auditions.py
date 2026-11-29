@@ -6,7 +6,6 @@ from pathlib import Path
 import agent_voice
 import berthold_auditions as lab
 import clementine_agent_ids as ids
-from check_audition_asr import normalize, distance
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -27,6 +26,7 @@ def main():
         winsound.PlaySound(ids.combine([(paths[0], 0), *[(p, 350) for p in paths]]), winsound.SND_MEMORY)
         print("PLAYBACK_COMPLETE", flush=True)
         return
+    from check_audition_asr import normalize, distance
     import soundfile as sf
     import torch
     from transformers import pipeline
