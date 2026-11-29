@@ -1,5 +1,5 @@
 # Stage 26 — Berthold / Law, first auditions
-Date: 2026-11-29. Status: TECHNICAL PASS, LISTENING PENDING. No production activation.
+Date: 2026-11-29. Status: TECHNICAL PASS, OWNER REJECTED BOTH. No production activation.
 
 Read README, VOICE-WORKFLOW, HANDOFF-BERTHOLD, Stage-25. Original owner-supplied Japanese WAV: 56.262 s, stereo 44.1 kHz PCM16; SHA256 73e3657011246d45170873e52b8cc342add4fec3c242b959b0e01c44ee1a1176. Verified identical file in local Downloads. Preserved original privately in local/references/B/stage26-raw/source.wav. Stereo channels highly correlated; mono windows 10–20 and 40–50 s selected as initial lower-clipping comparison, not a guarantee of isolated clean speech. No separation or pitch alteration in this experiment.
 
@@ -20,3 +20,6 @@ Playback initially failed because global Python lacked soundfile; moved ASR impo
 
 Production protected: 226 hashes unchanged (bank, reference and accepted A audition); 64/64 existing tests passed PID 25272 exit 0. Game signals status validated before rendering. No changes to routing, bank or quarantine. Original Vox B audition preserved.
 Manifest and ASR JSON in local/references/B/stage26-raw; outputs in local/agents/chatterbox/B/candidates. Synthesis commit a03c97e76f9fa23c7bea724f405ed8b873671138; verification initial f6b608d1ebe4b63f7d907bebab93a222954f8a92; playback fix as above. Next decision: owner compares V1 and V2 timbre, clarity and noise; no activation before approval. Replay: py -3.11 verify_berthold_auditions.py listen.
+
+## Owner verdict (2026-11-29)
+Both candidates rejected on fundamental vocal resemblance; owner could not identify a closer one. Do not select either as a baseline for timbre or tune their pronunciation as a priority. Preserve both as negative controls. Stage 27 will evaluate separated source windows and independent engines.
