@@ -69,7 +69,7 @@ def synth(model, rate, engine, agent, text, path, reference=None, ref_text=None)
     if engine == "vox":
         kwargs = {"reference_wav_path": str(reference)} if reference else {}
         audio = model.generate(text=text if reference else f"({p['style']}){text}",
-                               cfg_value=2.0, inference_timesteps=10, **kwargs)
+                               cfg_value=2.0, inference_timesteps=10, seed=seed, **kwargs)
     else:
         kwargs = {"ref_audio": str(reference), "ref_text": ref_text} if reference else {"instruct": p["omni"]}
         audio = model.generate(text=text, **kwargs)[0]
@@ -89,6 +89,9 @@ def main():
         if action in ("design", "render"):
             p.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
             p.add_argument("--missing-only", action="store_true")
+        if action == "design":
+            p.add_argument("--reference", type=Path, help="Local authorized voice reference WAV")
+            p.add_argument("--reference-text", help="Exact spoken transcript; required for OmniVoice reference mode")
         if action == "play":
             p.add_argument("event", choices=EVENTS)
     args = parser.parse_args()
@@ -106,6 +109,16 @@ def main():
             print(f"Playing {agent}: {AGENTS[agent]['name']}", flush=True)
             voice_lab.play(path)
         return
+    if args.action == "design" and args.reference:
+        if args.agent == "all":
+            parser.error("A reference recording must be assigned to exactly one agent")
+        if args.engine == "omni" and not args.reference_text:
+            parser.error("OmniVoice requires the reference transcript")
+        if args.missing_only:
+            parser.error("Explicit reference design cannot be combined with --missing-only")
+        verify_cached(args.reference)
+        if audition_path(args.engine, args.agent).exists():
+            parser.error("Audition already exists; preserve it before replacing the selected voice")
     if args.action == "render":
         for agent in agents:
             verify_cached(audition_path(args.engine, agent))
@@ -118,7 +131,8 @@ def main():
             if args.missing_only and path.exists():
                 verify_cached(path)
                 continue
-            synth(model, rate, args.engine, agent, sample(agent), path)
+            synth(model, rate, args.engine, agent, sample(agent), path,
+                  reference=args.reference, ref_text=args.reference_text)
         else:
             reference = audition_path(args.engine, agent)
             for event in EVENTS:
