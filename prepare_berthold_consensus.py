@@ -5,10 +5,31 @@ import numpy as np
 from scipy import signal
 import soundfile as sf
 from prepare_consensus_reference import mono, consensus, write, RATE
-from rank_reference import metrics
 import berthold_auditions as baseline
 import agent_voice
 
+def metrics(x):
+    # Low male register requires a lower pitch floor than Aurora's 100 Hz.
+    rate=16000
+    frame,hop=960,320
+    blocks=np.lib.stride_tricks.sliding_window_view(x,frame)[::hop]
+    rms=np.sqrt(np.mean(blocks**2,axis=1))
+    floor=max(float(np.max(rms))*.055,1e-5)
+    pitches=[]
+    for b,level in zip(blocks,rms):
+        if level<floor: continue
+        b=(b-b.mean())*np.hanning(frame)
+        corr=signal.correlate(b,b,mode="full",method="fft")[frame-1:]
+        if corr[0]<=1e-10: continue
+        corr/=corr[0]
+        lo,hi=rate//400,rate//60
+        peaks=signal.find_peaks(corr[lo:hi+1])[0]+lo
+        if not len(peaks): continue
+        good=peaks[corr[peaks]>=max(.35,.85*max(corr[peaks]))]
+        if len(good): pitches.append(rate/good[0])
+    if len(pitches)<20: return None
+    p=np.asarray(pitches)
+    return {"median_f0_hz":float(np.median(p)),"spread_semitones":float(12*np.log2(np.percentile(p,90)/np.percentile(p,10))),"voiced_fraction":len(p)/len(blocks),"active_fraction":float(np.mean(rms>=floor)),"edge_ratio":float(np.mean(np.r_[rms[:5],rms[-5:]])/(np.percentile(rms,90)+1e-8))}
 ROOT=agent_voice.ROOT/"local"/"references"/"B"
 def main():
     source=ROOT/"stage26-raw"/"source.wav"
