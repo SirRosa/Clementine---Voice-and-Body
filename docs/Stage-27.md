@@ -1,5 +1,5 @@
 # Stage 27 — Berthold reference and engine comparison
-Status: TECHNICAL PASS, OWNER LISTENING PENDING. No activation. Stage 26 V1/V2 explicitly rejected by owner on character resemblance; neither selected.
+Status: TECHNICAL PASS, OWNER PARTIAL PREFERENCE / ALL NOT ACCEPTED. No activation. Stage 26 V1/V2 explicitly rejected by owner on character resemblance; neither selected.
 
 ## Source and separation
 Original source SHA256 73e3657011246d45170873e52b8cc342add4fec3c242b959b0e01c44ee1a1176 unchanged. CPU Demucs htdemucs full 56.262 s, PID 17752 exit 0, stem SHA256 5af224a1673cd87393fef10ed98ea527b4470a331d9b67e23bba4d485e1835cc. Earlier PID 23192 exit 1 due to missing omegaconf in OmniVoice; reuse Vox environment with tools/demucs target, no reinstall. Estimated vocal-to-other ratio 36.32 and 36.39 dB in previous intervals. MDX HQ3 existing model SHA256 317554b07fe1ea5279a77f2b1520a41ea4b93432560c4ffd08792c30fddf9adc; CPU first 50 s stem SHA256 210c73b563e116d2389a7f8611f4a58564fdd43d9d99128fd3a5755cdf92a491. MDX+rank PID 22788 exit 0. No external audio transfer.
@@ -22,3 +22,6 @@ Acoustic diagnostics (F0 median / 80–400 Hz energy fraction / centroid Hz): re
 
 ## Completed comparison
 V6 CPU float32 generation 109.47 s, PCM16 mono 48 kHz, Vox model snapshot 7936080b41163874f38610f46f438e2c0757f9fd. V6 diagnostics F0 124.03 Hz, low-band .5579, centroid 722.38 Hz. All three render reports verified unchanged protected hashes (checked again by listening loader). Playback and acoustic diagnostics PID 3120 exit 0, PLAYBACK_COMPLETE, order V3 warm-up, V3, V4, V5, V6; 350 ms gaps; V6 resampled in memory only. Local Whisper Polish ASR PID 5892 exit 0. V3 WER 16.67% (plawę, Potrzebuje); V4 16.67% (naprawę replacing na prawe); V5 and V6 8.33% (Potrzebuje). ASR is supplementary; no candidate accepted. Playback uses Python 3.11 audioop (deprecation warning, no failure). All model work offline, no audio committed. Replay: py -3.11 verify_berthold_comparison.py listen. No production activation; owner listening verdict is outstanding.
+
+## Owner verdict
+V5 and V6 relatively closest; V6 closest, but strongly synthetic. Similarity still far below target. V3/V4 rejected; V5/V6 are diagnostic directions only, not production selections. Prioritize V6 naturalness and improved resemblance, not ASR alone. Preserve exact waveforms.
