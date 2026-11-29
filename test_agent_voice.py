@@ -40,5 +40,18 @@ class AgentVoiceTests(unittest.TestCase):
                 a.main()
             load.assert_not_called()
 
+    def test_candidate_path_isolated(self):
+        path = a.audition_path("vox", "A", "ref-v1")
+        self.assertNotEqual(path, a.audition_path("vox", "A"))
+        self.assertEqual(path.parent.name, "candidates")
+        self.assertNotEqual(path, a.audition_path("vox", "B", "ref-v1"))
+        with self.assertRaises(ValueError):
+            a.audition_path("vox", "A", "../escape")
+
+    def test_candidate_listen_uses_separate_path(self):
+        with patch("sys.argv", ["agent_voice.py", "listen", "--agent", "A", "--candidate", "ref-v1"]), patch("voice_lab.play") as play:
+            a.main()
+            play.assert_called_once_with(a.audition_path("vox", "A", "ref-v1"))
+
 if __name__ == "__main__":
     unittest.main()
