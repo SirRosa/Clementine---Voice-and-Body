@@ -12,6 +12,9 @@ class NotificationTests(unittest.TestCase):
         q = patch("notify.v2.active", return_value=None)
         q.start()
         self.addCleanup(q.stop)
+        z = patch("notify.ids.active", return_value=None)
+        z.start()
+        self.addCleanup(z.stop)
 
     def test_four_kinds(self):
         self.assertEqual(set(notify.MESSAGES), {"success", "decision", "error", "update"})
@@ -81,6 +84,21 @@ class NotificationTests(unittest.TestCase):
         with patch("notify.speak") as speak:
             self.assertEqual(notify.notify("decision", action="release"), "system-tts")
             speak.assert_called_once_with(notify.v2.MESSAGES["release"])
+
+    def test_agent_identifier_route(self):
+        with patch("notify.ids.play_notification", return_value=True) as play:
+            self.assertEqual(notify.notify("decision", action="focus_unreal", agent_id="GP-010-F2"), "clementine")
+            play.assert_called_once_with("focus_unreal", "GP-010-F2")
+
+    def test_identifier_fallback_retains_zeros(self):
+        with patch("notify.speak") as speak:
+            self.assertEqual(notify.notify("decision", action="focus_unreal", agent_id="GP-010-F2"), "system-tts")
+            speak.assert_called_once_with("gie pe zero jeden zero ef dwa. " + notify.ids.MESSAGES["focus_unreal"])
+
+    def test_update_still_silent(self):
+        with patch("notify.ids.play_notification") as play:
+            self.assertEqual(notify.notify("update", action="tests_wait", agent_id="GP-010-F2"), "silent")
+            play.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()
