@@ -25,10 +25,14 @@ class GameSignalTests(unittest.TestCase):
             speak.assert_not_called()
     def test_cached_playback(self):
         sound=Mock()
-        with patch("clementine_game_signals.active",return_value={}),patch("clementine_game_signals.v2.active",return_value={}),patch("clementine_game_signals.v2.checked",return_value="greeting"),patch("clementine_game_signals.ids.combine",return_value=b"wave") as combine,patch.dict("sys.modules",{"winsound":sound}):
+        with patch("clementine_game_signals.active",return_value={"messages":{"focus_game_left":{}}}),patch("clementine_game_signals.v2.active",return_value={}),patch("clementine_game_signals.v2.checked",return_value="greeting"),patch("clementine_game_signals.ids.combine",return_value=b"wave") as combine,patch.dict("sys.modules",{"winsound":sound}):
             self.assertTrue(game.play_notification("focus_game_left"))
             combine.assert_called_once_with([("greeting",0),(game.path("focus_game_left"),160)])
             sound.PlaySound.assert_called_once_with(b"wave",sound.SND_MEMORY)
+    def test_pending_signal(self):
+        with patch("clementine_game_signals.active",return_value={"messages":{"focus_game_left":{}}}),patch("clementine_game_signals.v2.active",return_value={}):
+            self.assertFalse(game.play_notification("report_conductor"))
+
     def test_quarantine(self):
         with tempfile.TemporaryDirectory() as d,patch("clementine_game_signals.ids.BANK",Path(d)),patch("clementine_game_signals.active") as active:
             (Path(d)/"alphabet-rejected.json").touch()
