@@ -105,3 +105,14 @@ py -3.11 clementine_greetings_v2.py greetings
 py -3.11 clementine_greetings_v2.py deactivate
 ```
 The v2 commands require successful render and activation; before then release falls back to system TTS. Use the existing isolated CPU or CUDA environment for one-time rendering with memory checks. No runtime inference.
+
+## Agent identification and test-control extension (stage 19)
+Optional spoken identifier with `--agent-id "GP-010-F2"`. Playback order: random greeting, identifier spelled letter by letter and digit by digit (leading zeros preserved), requested message. 26 Latin letters A–Z plus nine Polish diacritics, ten digits, three new messages. Use Polish letter names. Group separators may be spaces, hyphens or underscores; ASCII/Polish letters only, max 32 symbols. No AI model at playback. Extension activation requires all 48 clips and the v2 bank.
+
+```powershell
+py -3.11 notify.py decision --action focus_unreal --agent-id GP-010-F2
+py -3.11 notify.py decision --action tests_wait --agent-id GP-010-F2
+py -3.11 notify.py decision --action controls_wait --agent-id GP-010-F2
+py -3.11 clementine_agent_ids.py status
+```
+The waiting messages are for actual requested computer-control coordination only, not routine progress or unsolicited reminders. Explicit `update` remains silent. If extension inactive, an identifier is preserved in legacy TTS fallback rather than silently discarded. Existing greeting/message bank and standalone expressions remain unchanged. Rollback: `py -3.11 clementine_agent_ids.py deactivate`.
