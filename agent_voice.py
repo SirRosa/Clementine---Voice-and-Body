@@ -18,7 +18,7 @@ AGENTS = {
     "E": {"name": "Esteban", "reference": "Gustave", "source_language": "en", "gender": "male", "seed": 1171, "omni": "male, middle-aged, moderate pitch", "style": "Adult man, warm expressive mid-low baritone, subtly grainy and human, intimate conversational delivery, reflective and compassionate, emotionally grounded, clear natural Polish."},
     "F": {"name": "Felicia", "reference": "Power", "source_language": "ja", "gender": "female", "seed": 1291, "omni": "female, young adult, very high pitch", "style": "Young adult woman, bright high register, energetic bold lively delivery, cheeky confident theatrical inflection, slightly sharp edge, fast but intelligible natural Polish, not screaming."},
 }
-EVENTS = ("success", "input", "error")
+EVENTS = ("success", "input", "error", "update")
 
 def sample(agent):
     return f"Cześć, tu {AGENTS[agent]['name']}. Wszystko gotowe. Możemy przejść do następnego zadania."
@@ -30,6 +30,7 @@ def event_text(agent, event):
         "success": f"{finished} pracę. Oczekuję dalszych instrukcji.",
         "input": "Potrzebuję Twojej decyzji, aby kontynuować pracę.",
         "error": "Wystąpił błąd uniemożliwiający dalszą pracę.",
+        "update": "Aktualizacja postępu. Nie potrzebuję Twojej interwencji.",
     }
     return f"Tu {name}. {messages[event]}"
 
