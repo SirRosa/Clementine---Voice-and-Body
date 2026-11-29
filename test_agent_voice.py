@@ -11,7 +11,7 @@ class AgentVoiceTests(unittest.TestCase):
 
     def test_event_paths_are_distinct(self):
         paths = {a.event_path(engine, agent, event) for engine in ("vox", "omni") for agent in a.AGENTS for event in a.EVENTS}
-        self.assertEqual(len(paths), 36)
+        self.assertEqual(len(paths), 48)
 
     def test_gender_and_identity(self):
         for agent, profile in a.AGENTS.items():
